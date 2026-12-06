@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DETECTIVE DESK — Every Clue Has A Story</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Ambient Particle & Atmosphere Layer -->
+  <canvas id="particleCanvas" aria-hidden="true"></canvas>
+  <div class="ambient-vignette" aria-hidden="true"></div>
+  <div class="scanline-overlay" aria-hidden="true"></div>
+
+  <!-- Cinematic Boot / Loading Screen -->
+  <div id="bootScreen" class="boot-screen">
+    <div class="boot-frame">
+      <div class="boot-emblem">
+        <span class="emblem-ring"></span>
+        <span class="emblem-core">DD</span>
+      </div>
+      <div class="boot-eyebrow">BUREAU OF FORENSIC INTELLIGENCE // OS v4.8</div>
+      <h1 class="boot-title">DETECTIVE DESK</h1>
+      <p class="boot-sub">INITIALIZING ENCRYPTED CASE ARCHIVES...</p>
+      <div class="boot-progress-track">
+        <div id="bootProgressBar" class="boot-progress-fill"></div>
+      </div>
+      <div class="boot-telemetry">
+        <span id="bootStatusText">CALIBRATING EVIDENCE MATRIX</span>
+        <span id="bootPercent">0%</span>
+      </div>
+      <button id="skipBootBtn" class="btn-ghost-sm" type="button">BYPASS SEQUENCE &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Top Tactical Navigation HUD -->
+  <header id="mainNav" class="top-hud">
+    <div class="hud-left">
+      <button class="brand-btn" data-nav="landing" type="button" aria-label="Detective Desk Home">
+        <span class="brand-badge">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M21 21l-4.35-4.35"></path>
+            <circle cx="11" cy="11" r="2.5" fill="currentColor"></circle>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">DETECTIVE DESK</span>
+          <span class="brand-tag">EVERY CLUE HAS A STORY</span>
+        </span>
+      </button>
+    </div>
+
+    <nav class="hud-nav" aria-label="Primary Navigation">
+      <button class="nav-pill active" data-nav="landing" type="button">
+        <span class="nav-dot"></span>HQ BRIEFING
+      </button>
+      <button class="nav-pill" data-nav="dashboard" type="button">
+        <span class="nav-dot"></span>DASHBOARD
+      </button>
+      <button class="nav-pill" data-nav="cases" type="button">
+        <span class="nav-dot"></span>CASE LIBRARY
+      </button>
+      <button id="navWorkspaceBtn" class="nav-pill hidden" data-nav="workspace" type="button">
+        <span class="nav-dot live"></span>ACTIVE CASE
+      </button>
+    </nav>
+
+    <div class="hud-right">
+      <button id="soundToggleBtn" class="hud-icon-btn" type="button" title="Toggle Tactical Audio" aria-label="Toggle Audio">
+        <svg id="soundIconOn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="soundIconOff" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+
+      <button id="playerProfileBtn" class="agent-chip" type="button">
+        <span class="agent-avatar" id="hudAgentInitials">AG</span>
+        <span class="agent-meta">
+          <span class="agent-name" id="hudAgentName">AGENT_01</span>
+          <span class="agent-rank" id="hudAgentRank">ROOKIE SLEUTH &bull; 0 XP</span>
+        </span>
+      </button>
+
+      <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="Toggle Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobileDrawer" class="mobile-drawer">
+    <button class="drawer-link" data-nav="landing" type="button">HQ BRIEFING</button>
+    <button class="drawer-link" data-nav="dashboard" type="button">DETECTIVE DASHBOARD</button>
+    <button class="drawer-link" data-nav="cases" type="button">MYSTERY CASE LIBRARY</button>
+    <button id="drawerWorkspaceBtn" class="drawer-link hidden" data-nav="workspace" type="button">ACTIVE INVESTIGATION</button>
+    <button id="drawerProfileBtn" class="drawer-link" type="button">DETECTIVE PROFILE</button>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- MAIN APPLICATION VIEWS -->
+  <main id="appContainer">
+
+    <!-- ==================== 1. CINEMATIC LANDING PAGE ==================== -->
+    <section id="view-landing" class="view active">
+      <div class="hero-stage">
+        <div class="hero-bg-layer" style="background-image: url('assets/hero-desk.svg');"></div>
+        <div class="hero-gradient-overlay"></div>
+        <div class="hero-crimson-glow"></div>
+        <div class="hud-reticle reticle-tl"></div>
+        <div class="hud-reticle reticle-tr"></div>
+        <div class="hud-reticle reticle-bl"></div>
+        <div class="hud-reticle reticle-br"></div>
+
+        <div class="hero-content">
+          <div class="hero-classified-pill">
+            <span class="pulse-dot"></span>
+            CLASSIFIED FORENSIC NETWORK // CLEARANCE ALPHA
+          </div>
+
+          <h1 class="hero-title" data-text="DETECTIVE DESK">
+            <span class="title-line">DETECTIVE</span>
+            <span class="title-line accent-gold">DESK</span>
+          </h1>
+
+          <p class="hero-tagline">EVERY CLUE HAS A STORY.</p>
+
+          <p class="hero-subtitle">
+            Step into an interactive AAA crime-solving command center. Interrogate prime suspects,
+            examine forensic evidence, wire red-thread theories on your investigation wall, and unmask the guilty before the clock runs out.
+          </p>
+
+          <div class="hero-cta-row">
+            <button id="heroStartBtn" class="btn-aaa-primary" type="button">
+              <span class="btn-glow"></span>
+              <span class="btn-label">START INVESTIGATION</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M5 12h14"></path>
+                <path d="m12 5 7 7-7 7"></path>
+              </svg>
+            </button>
+            <button id="heroExploreBtn" class="btn-aaa-secondary" type="button">
+              <span>EXPLORE CASES</span>
+            </button>
+            <button id="heroDailyBtn" class="btn-aaa-gold" type="button">
+              <span>DAILY MYSTERY</span>
+            </button>
+          </div>
+
+          <div class="hero-telemetry-strip">
+            <div class="telemetry-item">
+              <span class="telemetry-val" id="landingStatCases">05</span>
+              <span class="telemetry-lbl">ACTIVE DOSSIERS</span>
+            </div>
+            <div class="telemetry-divider"></div>
+            <div class="telemetry-item">
+              <span class="telemetry-val" id="landingStatSolved">00</span>
+              <span class="telemetry-lbl">CASES CLOSED</span>
+            </div>
+            <div class="telemetry-divider"></div>
+            <div class="telemetry-item">
+              <span class="telemetry-val" id="landingStatScore">0</span>
+              <span class="telemetry-lbl">BUREAU SCORE</span>
+            </div>
+            <div class="telemetry-divider"></div>
+            <div class="telemetry-item">
+              <span class="telemetry-val" id="landingStatRank">ROOKIE</span>
+              <span class="telemetry-lbl">CURRENT RANK</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tactical Briefing Strip below Hero Fold -->
+      <section class="landing-briefing-section">
+        <div class="section-header-row">
+          <div>
+            <span class="section-kicker">TACTICAL METHODOLOGY</span>
+            <h2 class="section-heading">THE INVESTIGATION PROTOCOL</h2>
+          </div>
+          <button class="btn-outline-gold" data-nav="cases" type="button">OPEN ARCHIVES &rarr;</button>
+        </div>
+
+        <div class="protocol-grid">
+          <article class="protocol-card">
+            <div class="protocol-num">01</div>
+            <h3>INTERROGATE SUSPECTS</h3>
+            <p>Scrutinize alibis, psychological profiles, and hidden motives across high-stakes witness statements.</p>
+          </article>
+          <article class="protocol-card">
+            <div class="protocol-num">02</div>
+            <h3>INSPECT FORENSICS</h3>
+            <p>Analyze crime-scene photographs, biometric time logs, ciphered letters, and classified intelligence.</p>
+          </article>
+          <article class="protocol-card">
+            <div class="protocol-num">03</div>
+            <h3>WIRE THE CORKBOARD</h3>
+            <p>Pin leads to your interactive investigation wall and stretch red threads between contradictions.</p>
+          </article>
+          <article class="protocol-card">
+            <div class="protocol-num">04</div>
+            <h3>DELIVER THE VERDICT</h3>
+            <p>Lock in the perpetrator, attach corroborating proof, and submit your forensic deduction for rank XP.</p>
+          </article>
+        </div>
+
+        <!-- Featured Cases Showcase Strip -->
+        <div class="section-header-row mt-lg">
+          <div>
+            <span class="section-kicker">PRIORITY DOSSIERS</span>
+            <h2 class="section-heading">FEATURED MYSTERIES</h2>
+          </div>
+          <button class="btn-outline-red" data-nav="cases" type="button">VIEW ALL 5 CASES &rarr;</button>
+        </div>
+        <div id="landingFeaturedGrid" class="featured-cases-strip"></div>
+      </section>
+    </section>
+
+    <!-- ==================== 2. PROFESSIONAL GAME DASHBOARD ==================== -->
+    <section id="view-dashboard" class="view">
+      <div class="page-shell">
+        <div class="page-header-bar">
+          <div>
+            <span class="section-kicker">AGENT COMMAND CENTER</span>
+            <h2 class="page-title">DETECTIVE DASHBOARD</h2>
+          </div>
+          <div class="header-actions">
+            <button id="dashEditProfileBtn" class="btn-aaa-secondary sm" type="button">EDIT AGENT PROFILE</button>
+            <button id="dashOpenDailyBtn" class="btn-aaa-gold sm" type="button">DAILY CHALLENGE</button>
+          </div>
+        </div>
+
+        <!-- Top Dashboard Bento Grid -->
+        <div class="dashboard-hero-grid">
+          <!-- Detective Profile Card -->
+          <div class="glass-card profile-spotlight-card">
+            <div class="card-glow-border"></div>
+            <div class="profile-top">
+              <div class="profile-badge-avatar" id="dashAvatar">AG</div>
+              <div class="profile-identity">
+                <div class="badge-tag-gold" id="dashBadgeCode">BADGE #DD-4092</div>
+                <h3 id="dashPlayerName">Detective Agent</h3>
+                <p id="dashPlayerTitle" class="muted-text">Field Division // Forensic Specialist</p>
+              </div>
+            </div>
+
+            <div class="rank-progress-panel">
+              <div class="rank-row">
+                <span class="rank-current" id="dashRankName">ROOKIE SLEUTH</span>
+                <span class="rank-xp" id="dashXpCounter">0 / 500 XP</span>
+              </div>
+              <div class="xp-bar-track">
+                <div id="dashXpFill" class="xp-bar-fill" style="width: 0%"></div>
+              </div>
+              <div class="rank-next-label" id="dashNextRankLabel">Next Promotion: Field Detective (500 XP)</div>
+            </div>
+
+            <div class="profile-quick-actions">
+              <button id="dashContinueBtn" class="btn-aaa-primary sm full-w" type="button">CONTINUE INVESTIGATION</button>
+            </div>
+          </div>
+
+          <!-- KPI Telemetry Cards -->
+          <div class="kpi-grid">
+            <div class="glass-card kpi-card accent-red">
+              <span class="kpi-label">TOTAL BUREAU SCORE</span>
+              <span class="kpi-value" id="statTotalScore">0</span>
+              <span class="kpi-sub">Cumulative deduction rating</span>
+            </div>
+            <div class="glass-card kpi-card accent-gold">
+              <span class="kpi-label">COMPLETED CASES</span>
+              <span class="kpi-value" id="statCompleted">0 / 5</span>
+              <span class="kpi-sub">Verified closures</span>
+            </div>
+            <div class="glass-card kpi-card accent-orange">
+              <span class="kpi-label">ACTIVE INVESTIGATIONS</span>
+              <span class="kpi-value" id="statActive">0</span>
+              <span class="kpi-sub">In-progress case files</span>
+            </div>
+            <div class="glass-card kpi-card accent-emerald">
+              <span class="kpi-label">ACCURACY &amp; EVIDENCE</span>
+              <span class="kpi-value" id="statAccuracy">100%</span>
+              <span class="kpi-sub" id="statCluesSub">0 clues inspected</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Mystery & Active Case Resume Strip -->
+        <div class="dashboard-mid-grid">
+          <div class="glass-card daily-challenge-banner">
+            <div class="daily-left">
+              <span class="badge-tag-orange">DAILY MYSTERY CHALLENGE</span>
+              <h3 id="dashDailyTitle">The Cipher at Platform 7</h3>
+              <p id="dashDailyDesc">Solve today's 60-second forensic micro-mystery for +250 Bonus XP and a Daily Operative streak.</p>
+            </div>
+            <div class="daily-right">
+              <span id="dashDailyStatus" class="status-pill pending">AVAILABLE TODAY</span>
+              <button id="dashLaunchDailyBtn" class="btn-aaa-gold sm" type="button">SOLVE CHALLENGE</button>
+            </div>
+          </div>
+
+          <div class="glass-card career-progress-card">
+            <div class="card-header-inline">
+              <span class="section-kicker">CASE COMPLETION MATRIX</span>
+              <span id="dashOverallPct" class="mono-gold">0%</span>
+            </div>
+            <div class="xp-bar-track lg">
+              <div id="dashOverallFill" class="xp-bar-fill gold" style="width: 0%"></div>
+            </div>
+            <div id="dashCaseMiniList" class="dash-mini-cases"></div>
+          </div>
+        </div>
+
+        <!-- Achievement Badges -->
+        <div class="glass-card achievements-panel">
+          <div class="card-header-inline">
+            <div>
+              <span class="section-kicker">COMMENDATIONS &amp; MEDALS</span>
+              <h3 class="panel-title">ACHIEVEMENT BADGES</h3>
+            </div>
+            <span id="dashBadgeCount" class="mono-gold">0 / 8 UNLOCKED</span>
+          </div>
+          <div id="achievementsGrid" class="achievements-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. MYSTERY CASE LIBRARY ==================== -->
+    <section id="view-cases" class="view">
+      <div class="page-shell">
+        <div class="page-header-bar">
+          <div>
+            <span class="section-kicker">CLASSIFIED ARCHIVE</span>
+            <h2 class="page-title">MYSTERY CASE LIBRARY</h2>
+          </div>
+          <div class="library-stats-pill" id="libraryCountLabel">SHOWING 5 OF 5 CASES</div>
+        </div>
+
+        <!-- Search & Filter Controls -->
+        <div class="glass-card filter-toolbar">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input id="caseSearchInput" type="search" placeholder="Search case titles, clues, or crimes..." autocomplete="off" />
+          </div>
+
+          <div class="filter-group">
+            <span class="filter-label">CATEGORY:</span>
+            <div id="categoryFilterChips" class="chip-row">
+              <button class="filter-chip active" data-cat="All" type="button">All</button>
+              <button class="filter-chip" data-cat="Heist" type="button">Heist</button>
+              <button class="filter-chip" data-cat="Espionage" type="button">Espionage</button>
+              <button class="filter-chip" data-cat="Disappearance" type="button">Disappearance</button>
+              <button class="filter-chip" data-cat="Art Crime" type="button">Art Crime</button>
+              <button class="filter-chip" data-cat="Cold Case" type="button">Cold Case</button>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <span class="filter-label">DIFFICULTY:</span>
+            <div id="difficultyFilterChips" class="chip-row">
+              <button class="filter-chip active" data-diff="All" type="button">All</button>
+              <button class="filter-chip" data-diff="Easy" type="button">Easy</button>
+              <button class="filter-chip" data-diff="Medium" type="button">Medium</button>
+              <button class="filter-chip" data-diff="Hard" type="button">Hard</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Case Cards Grid -->
+        <div id="caseLibraryGrid" class="case-library-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. CASE INVESTIGATION WORKSPACE ==================== -->
+    <section id="view-workspace" class="view">
+      <div class="workspace-shell">
+        <!-- Sticky Tactical Case HUD Bar -->
+        <div class="case-hud-bar glass-card">
+          <div class="case-hud-left">
+            <button id="wsBackToLibraryBtn" class="btn-ghost-sm" type="button">&larr; CASES</button>
+            <div class="case-hud-title-group">
+              <div class="case-hud-meta">
+                <span id="wsCaseNumber" class="mono-red">CASE #001</span>
+                <span id="wsCaseDifficulty" class="diff-badge easy">EASY</span>
+                <span id="wsCaseCategory" class="cat-badge">HEIST</span>
+              </div>
+              <h2 id="wsCaseTitle" class="ws-case-title">The Missing Diamond</h2>
+            </div>
+          </div>
+
+          <div class="case-hud-metrics">
+            <div class="hud-metric">
+              <span class="metric-lbl">COUNTDOWN</span>
+              <span id="wsTimer" class="metric-val mono-gold">10:00</span>
+            </div>
+            <div class="hud-metric">
+              <span class="metric-lbl">CLUES REVIEWED</span>
+              <span id="wsProgressText" class="metric-val">0 / 6</span>
+            </div>
+            <div class="hud-metric">
+              <span class="metric-lbl">HINTS LEFT</span>
+              <span id="wsHintsLeft" class="metric-val mono-orange">3 / 3</span>
+            </div>
+            <div class="hud-metric">
+              <span class="metric-lbl">POTENTIAL</span>
+              <span id="wsPotentialScore" class="metric-val">1000 PTS</span>
+            </div>
+          </div>
+
+          <div class="case-hud-actions">
+            <button id="wsHintBtn" class="btn-aaa-gold sm" type="button">
+              <span>SMART HINT</span>
+            </button>
+            <button id="wsRestartBtn" class="btn-ghost-sm danger" type="button" title="Restart Case">RESTART</button>
+          </div>
+        </div>
+
+        <!-- Workspace Sub-Navigation Tabs -->
+        <div class="workspace-tabs" role="tablist">
+          <button class="ws-tab active" data-wstabs="briefing" type="button" role="tab">
+            <span class="ws-tab-num">01</span> CASE BRIEFING
+          </button>
+          <button class="ws-tab" data-wstabs="suspects" type="button" role="tab">
+            <span class="ws-tab-num">02</span> SUSPECTS <span id="tabSuspectCount" class="tab-badge">4</span>
+          </button>
+          <button class="ws-tab" data-wstabs="evidence" type="button" role="tab">
+            <span class="ws-tab-num">03</span> EVIDENCE ROOM <span id="tabEvidenceCount" class="tab-badge">0/6</span>
+          </button>
+          <button class="ws-tab" data-wstabs="board" type="button" role="tab">
+            <span class="ws-tab-num">04</span> INVESTIGATION BOARD
+          </button>
+          <button class="ws-tab accuse-tab" data-wstabs="accusation" type="button" role="tab">
+            <span class="ws-tab-num">05</span> FINAL ACCUSATION
+          </button>
+        </div>
+
+        <!-- TAB 1: CASE BRIEFING -->
+        <div id="ws-panel-briefing" class="ws-panel active">
+          <div class="briefing-layout">
+            <div class="glass-card briefing-hero-card">
+              <div id="wsBriefingImg" class="briefing-cover"></div>
+              <div class="briefing-body">
+                <span class="section-kicker">CRIME SCENE INCIDENT REPORT</span>
+                <h3 id="wsBriefingHeadline">Incident Overview</h3>
+                <p id="wsBriefingStory" class="briefing-prose"></p>
+                <div class="briefing-facts-grid" id="wsBriefingFacts"></div>
+                <div class="briefing-cta-bar">
+                  <button class="btn-aaa-primary sm" data-goto-tab="suspects" type="button">INTERROGATE SUSPECTS &rarr;</button>
+                  <button class="btn-aaa-secondary sm" data-goto-tab="evidence" type="button">ENTER EVIDENCE ROOM</button>
+                  <button class="btn-aaa-gold sm" data-goto-tab="board" type="button">OPEN INVESTIGATION BOARD</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card briefing-sidebar">
+              <span class="section-kicker">INVESTIGATION CHECKLIST</span>
+              <h4 class="sidebar-title">MISSION OBJECTIVES</h4>
+              <ul id="wsChecklist" class="mission-checklist"></ul>
+
+              <div class="intel-log-box">
+                <div class="card-header-inline">
+                  <span class="section-kicker">UNLOCKED HINTS</span>
+                  <span id="wsHintCountSmall" class="mono-orange">0 USED</span>
+                </div>
+                <div id="wsHintFeed" class="hint-feed">
+                  <p class="muted-text small">No intelligence hints requested yet. Use Smart Hints only when stuck — each hint reduces final case bonus.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: SUSPECT INVESTIGATION -->
+        <div id="ws-panel-suspects" class="ws-panel">
+          <div class="panel-intro-bar">
+            <div>
+              <span class="section-kicker">PERSONS OF INTEREST</span>
+              <h3>SUSPECT DOSSIERS &amp; STATEMENTS</h3>
+            </div>
+            <p class="muted-text">Cross-reference each suspect's alibi and physical details against forensic records in the Evidence Room.</p>
+          </div>
+          <div id="suspectsGrid" class="suspects-grid"></div>
+        </div>
+
+        <!-- TAB 3: EVIDENCE ROOM -->
+        <div id="ws-panel-evidence" class="ws-panel">
+          <div class="panel-intro-bar">
+            <div>
+              <span class="section-kicker">FORENSIC LOCKER</span>
+              <h3>EVIDENCE ROOM</h3>
+            </div>
+            <div id="evidenceTypeFilters" class="chip-row">
+              <button class="filter-chip active" data-evtype="All" type="button">All Items</button>
+              <button class="filter-chip" data-evtype="Photographic Evidence" type="button">Photos</button>
+              <button class="filter-chip" data-evtype="Secret Document" type="button">Secret Docs</button>
+              <button class="filter-chip" data-evtype="Handwritten Letter" type="button">Letters</button>
+              <button class="filter-chip" data-evtype="Witness Statement" type="button">Witnesses</button>
+              <button class="filter-chip" data-evtype="Time Record" type="button">Time Records</button>
+              <button class="filter-chip" data-evtype="Important Note" type="button">Notes</button>
+            </div>
+          </div>
+          <div id="evidenceGrid" class="evidence-grid"></div>
+        </div>
+
+        <!-- TAB 4: INTERACTIVE INVESTIGATION BOARD -->
+        <div id="ws-panel-board" class="ws-panel">
+          <div class="board-toolbar glass-card">
+            <div class="board-tools-left">
+              <button id="boardConnectModeBtn" class="btn-aaa-primary sm" type="button">
+                <span class="thread-dot"></span> DRAW RED THREAD: <span id="connectModeState">OFF</span>
+              </button>
+              <button id="boardAddNoteBtn" class="btn-aaa-gold sm" type="button">+ ADD DETECTIVE NOTE</button>
+              <button id="boardAutoLayoutBtn" class="btn-aaa-secondary sm" type="button">AUTO-ARRANGE WALL</button>
+              <button id="boardClearThreadsBtn" class="btn-ghost-sm danger" type="button">CLEAR THREADS</button>
+            </div>
+            <div class="board-tools-right">
+              <span id="boardStatusHint" class="board-hint-pill">Drag cards to organize. Toggle Draw Red Thread to connect suspects &amp; clues.</span>
+            </div>
+          </div>
+
+          <div class="board-stage-wrapper">
+            <div id="investigationBoard" class="investigation-board">
+              <div class="board-grid-bg"></div>
+              <svg id="boardSvgLayer" class="board-svg-layer" aria-label="Evidence Connections"></svg>
+              <div id="boardNodesLayer" class="board-nodes-layer"></div>
+            </div>
+          </div>
+
+          <div class="board-legend-bar glass-card">
+            <span><i class="legend-pin red"></i> Suspect Node</span>
+            <span><i class="legend-pin gold"></i> Reviewed Evidence</span>
+            <span><i class="legend-pin gray"></i> Unreviewed Clue</span>
+            <span><i class="legend-pin amber"></i> Detective Note</span>
+            <span class="ml-auto mono-gold" id="boardConnectionCount">0 ACTIVE RED THREADS</span>
+          </div>
+        </div>
+
+        <!-- TAB 5: FINAL ACCUSATION PAGE -->
+        <div id="ws-panel-accusation" class="ws-panel">
+          <div class="accusation-layout">
+            <div class="glass-card accusation-form-card">
+              <div class="accusation-banner">
+                <span class="badge-tag-red">FINAL FORENSIC TRIBUNAL</span>
+                <h3>SUBMIT OFFICIAL ACCUSATION</h3>
+                <p>Select the perpetrator, attach corroborating evidence, and record your investigative reasoning.</p>
+              </div>
+
+              <div class="accuse-step">
+                <div class="accuse-step-header">
+                  <span class="step-num">01</span>
+                  <h4>WHO IS RESPONSIBLE?</h4>
+                </div>
+                <div id="accuseSuspectList" class="accuse-suspect-grid"></div>
+              </div>
+
+              <div class="accuse-step">
+                <div class="accuse-step-header">
+                  <span class="step-num">02</span>
+                  <h4>WHICH EVIDENCE SUPPORTS YOUR DECISION? <span class="muted-text">(Select at least 2 items)</span></h4>
+                </div>
+                <div id="accuseEvidenceList" class="accuse-evidence-grid"></div>
+              </div>
+
+              <div class="accuse-step">
+                <div class="accuse-step-header">
+                  <span class="step-num">03</span>
+                  <h4>WHY DO YOU THINK THIS PERSON IS RESPONSIBLE?</h4>
+                </div>
+                <textarea id="accuseExplanation" class="accuse-textarea" rows="4" placeholder="Detail the contradiction in their alibi, physical evidence link, and motive..."></textarea>
+                <div class="reason-chips-row" id="reasonQuickChips"></div>
+              </div>
+
+              <div class="accuse-submit-bar">
+                <button id="submitInvestigationBtn" class="btn-aaa-primary lg" type="button">
+                  <span class="btn-glow"></span>
+                  SUBMIT INVESTIGATION
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== 5. RESULTS AND REWARDS VIEW ==================== -->
+    <section id="view-results" class="view">
+      <div class="page-shell results-shell">
+        <div id="resultsCard" class="glass-card results-master-card">
+          <div id="resultsVerdictStamp" class="verdict-stamp">CASE CLOSED</div>
+          <span id="resultsCaseLabel" class="section-kicker">CASE #001 // FINAL VERDICT</span>
+          <h2 id="resultsTitle" class="results-headline">PERPETRATOR APPREHENDED</h2>
+          <p id="resultsSubtitle" class="results-subtitle"></p>
+
+          <div class="results-stats-row">
+            <div class="res-stat">
+              <span class="res-stat-lbl">FINAL SCORE</span>
+              <span id="resFinalScore" class="res-stat-val mono-gold">0</span>
+            </div>
+            <div class="res-stat">
+              <span class="res-stat-lbl">CLUES DISCOVERED</span>
+              <span id="resCluesFound" class="res-stat-val">0 / 0</span>
+            </div>
+            <div class="res-stat">
+              <span class="res-stat-lbl">HINTS USED</span>
+              <span id="resHintsUsed" class="res-stat-val mono-orange">0</span>
+            </div>
+            <div class="res-stat">
+              <span class="res-stat-lbl">INVESTIGATION TIME</span>
+              <span id="resTimeTaken" class="res-stat-val">00:00</span>
+            </div>
+          </div>
+
+          <div class="results-explanation-box">
+            <span class="section-kicker">OFFICIAL CASE SOLUTION &amp; FORENSIC BREAKDOWN</span>
+            <h4 id="resCulpritReveal">True Culprit: —</h4>
+            <p id="resActualExplanation"></p>
+          </div>
+
+          <div id="resUnlockedBadgesWrap" class="results-badges-wrap hidden">
+            <span class="section-kicker">NEW ACHIEVEMENTS UNLOCKED</span>
+            <div id="resUnlockedBadges" class="unlocked-badges-row"></div>
+          </div>
+
+          <div class="results-actions-row">
+            <button id="resToLibraryBtn" class="btn-aaa-secondary" type="button">CASE LIBRARY</button>
+            <button id="resRetryBtn" class="btn-aaa-gold" type="button">REPLAY CASE</button>
+            <button id="resNextCaseBtn" class="btn-aaa-primary" type="button">NEXT CASE &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Evidence Detail Popup Modal -->
+  <div id="evidenceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="evModalTitle">
+    <div class="modal-card glass-card evidence-modal-card">
+      <button class="modal-close-btn" data-close-modal="evidenceModal" type="button" aria-label="Close Evidence">&times;</button>
+      <div class="ev-modal-header">
+        <span id="evModalType" class="badge-tag-gold">EVIDENCE TYPE</span>
+        <span id="evModalCode" class="mono-red">EV-01</span>
+      </div>
+      <h3 id="evModalTitle" class="modal-title">Evidence Title</h3>
+      <div id="evModalArtifact" class="ev-artifact-stage"></div>
+      <div class="ev-forensic-notes">
+        <span class="section-kicker">FORENSIC LAB ANALYSIS</span>
+        <p id="evModalAnalysis"></p>
+      </div>
+      <div class="modal-footer-actions">
+        <button id="evMarkReviewedBtn" class="btn-aaa-primary sm" type="button">MARK AS REVIEWED (+25 XP)</button>
+        <button id="evPinBoardBtn" class="btn-aaa-gold sm" type="button">VIEW ON BOARD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smart Hint Modal -->
+  <div id="hintModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="hintModalTitle">
+    <div class="modal-card glass-card compact-modal">
+      <button class="modal-close-btn" data-close-modal="hintModal" type="button" aria-label="Close Hint">&times;</button>
+      <span class="badge-tag-orange">INTELLIGENCE BRIEFING</span>
+      <h3 id="hintModalTitle" class="modal-title">SMART HINT SYSTEM</h3>
+      <p id="hintCostWarning" class="muted-text">Requesting encrypted forensic guidance will deduct points from your final case score, but never reveals the culprit directly.</p>
+      <div id="hintModalContent" class="hint-list-modal"></div>
+      <div class="modal-footer-actions">
+        <button id="requestNextHintBtn" class="btn-aaa-gold sm" type="button">DECRYPT NEXT HINT (-75 PTS)</button>
+        <button class="btn-ghost-sm" data-close-modal="hintModal" type="button">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player Registration / Profile Modal -->
+  <div id="profileModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-card glass-card compact-modal">
+      <button class="modal-close-btn" data-close-modal="profileModal" type="button" aria-label="Close Profile">&times;</button>
+      <span class="badge-tag-gold">AGENT REGISTRATION</span>
+      <h3 id="profileModalTitle" class="modal-title">DETECTIVE CREDENTIALS</h3>
+      <form id="profileForm" class="profile-form">
+        <label class="form-field">
+          <span>DETECTIVE CALLSIGN / NAME</span>
+          <input id="inputAgentName" type="text" maxlength="24" required placeholder="e.g. Detective Vance" />
+        </label>
+        <label class="form-field">
+          <span>DIVISION SPECIALTY</span>
+          <select id="inputAgentSpecialty">
+            <option value="Forensic Profiler">Forensic Profiler</option>
+            <option value="Homicide &amp; Cold Cases">Homicide &amp; Cold Cases</option>
+            <option value="High-Stakes Heist Unit">High-Stakes Heist Unit</option>
+            <option value="Counter-Espionage">Counter-Espionage</option>
+          </select>
+        </label>
+        <div class="modal-footer-actions between">
+          <button id="resetProgressBtn" class="btn-ghost-sm danger" type="button">RESET ALL DATA</button>
+          <button class="btn-aaa-primary sm" type="submit">SAVE CREDENTIALS</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Board Note Modal -->
+  <div id="noteModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card glass-card compact-modal">
+      <button class="modal-close-btn" data-close-modal="noteModal" type="button">&times;</button>
+      <span class="badge-tag-orange">INVESTIGATION WALL</span>
+      <h3 class="modal-title">PIN FIELD NOTE</h3>
+      <form id="boardNoteForm" class="profile-form">
+        <label class="form-field">
+          <span>NOTE TITLE</span>
+          <input id="inputNoteTitle" type="text" maxlength="32" required placeholder="e.g. Alibi Gap at 22:12" />
+        </label>
+        <label class="form-field">
+          <span>INVESTIGATION DEDUCTION</span>
+          <textarea id="inputNoteBody" rows="3" maxlength="160" required placeholder="Write your hypothesis or contradiction..."></textarea>
+        </label>
+        <div class="modal-footer-actions">
+          <button class="btn-aaa-gold sm" type="submit">PIN TO BOARD</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Daily Mystery Challenge Modal -->
+  <div id="dailyModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card glass-card compact-modal">
+      <button class="modal-close-btn" data-close-modal="dailyModal" type="button">&times;</button>
+      <span class="badge-tag-orange">DAILY MICRO-MYSTERY</span>
+      <h3 id="dailyModalTitle" class="modal-title">Daily Case</h3>
+      <p id="dailyModalStory" class="briefing-prose small"></p>
+      <div id="dailyModalOptions" class="daily-options-list"></div>
+      <div id="dailyModalResult" class="daily-result-box hidden"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
